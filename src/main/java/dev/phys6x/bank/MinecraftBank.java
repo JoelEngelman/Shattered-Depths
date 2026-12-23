@@ -27,6 +27,8 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 
@@ -99,8 +101,36 @@ public final class MinecraftBank implements ModInitializer {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
         ACCOUNTANT_SPAWN_EGG = net.minecraft.core.Registry.register(
             BuiltInRegistries.ITEM, id,
-            new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(EntityType.VILLAGER))
+            new AccountantEgg(new Item.Properties().setId(key).spawnEgg(EntityType.VILLAGER))
         );
+    }
+
+
+    private static final class AccountantEgg extends SpawnEggItem {
+        AccountantEgg(Item.Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResult useOn(UseOnContext context) {
+            var level = context.getLevel();
+            if (!level.isClientSide()) {
+                BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
+                Villager villager = EntityType.VILLAGER.create(level);
+                if (villager != null) {
+                    villager.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
+                        context.getPlayer() == null ? 0.0F : context.getPlayer().getYRot(), 0.0F);
+                    villager.setCustomName(Component.literal("Bank Accountant"));
+                    villager.setCustomNameVisible(true);
+                    villager.setPersistenceRequired();
+                    level.addFreshEntity(villager);
+                    if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
+                        context.getItemInHand().shrink(1);
+                    }
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
     }
 
     private void registerCommands() {
