@@ -21,6 +21,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.Villager;
@@ -116,7 +117,7 @@ public final class MinecraftBank implements ModInitializer {
             var level = context.getLevel();
             if (!level.isClientSide()) {
                 BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
-                Villager villager = EntityType.VILLAGER.create(level);
+                Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
                 if (villager != null) {
                     villager.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
                         context.getPlayer() == null ? 0.0F : context.getPlayer().getYRot(), 0.0F);
@@ -279,7 +280,7 @@ public final class MinecraftBank implements ModInitializer {
     }
 
     private static int spawnAccountant(ServerPlayer player) {
-        Villager villager = EntityType.VILLAGER.create(player.level());
+        Villager villager = EntityType.VILLAGER.create(player.level(), EntitySpawnReason.COMMAND);
         if (villager == null) {
             player.sendSystemMessage(Component.literal("Could not create the Bank Accountant."));
             return 0;
