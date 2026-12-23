@@ -22,7 +22,7 @@ public final class MinecraftBank implements ModInitializer {
                 .then(Commands.literal("status").executes(context -> {
                     if (context.getSource().getEntity() instanceof ServerPlayer player) {
                         context.getSource().sendSuccess(() -> Component.literal(
-                            "Bank account for " + player.getGameProfile().getName() + ": loan ledger is ready."), false);
+                            "Bank account for " + player.getName().getString() + ": loan ledger is ready."), false);
                     } else {
                         context.getSource().sendFailure(Component.literal("This command is for players."));
                     }
