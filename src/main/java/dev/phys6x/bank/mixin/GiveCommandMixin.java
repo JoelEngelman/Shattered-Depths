@@ -12,9 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Collection;
 
-@Mixin(GiveCommand.class)
+@Mixin(value = GiveCommand.class, remap = false)
 public abstract class GiveCommandMixin {
-    @Inject(method = "giveItem", at = @At("TAIL"))
+    @Inject(method = "giveItem", at = @At("RETURN"), remap = false)
     private static void minecraftBank$recordSelfGive(
             CommandSourceStack source,
             ItemInput input,
@@ -22,7 +22,10 @@ public abstract class GiveCommandMixin {
             int count,
             CallbackInfoReturnable<Integer> cir
     ) {
-        if (!(source.getEntity() instanceof ServerPlayer issuer)) return;
+        // getPlayer() is the command executor in current 26.3 mappings.
+        ServerPlayer issuer = source.getPlayer();
+        if (issuer == null || cir.getReturnValueI() <= 0) return;
+
         Item item = input.item().value();
         for (ServerPlayer target : targets) {
             if (issuer.getUUID().equals(target.getUUID())) {
