@@ -20,8 +20,17 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.0'
-      - name: Build mod
-        run: gradle build --no-daemon
+      - name: Build mod and capture diagnostics
+        run: |
+          set -o pipefail
+          gradle build --no-daemon --stacktrace --info 2>&1 | tee build.log
+      - name: Upload build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MinecraftBank-build-log
+          path: build.log
+          if-no-files-found: warn
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
         with:
