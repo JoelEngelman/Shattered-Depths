@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.context.UseOnContext;
@@ -43,6 +45,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
 
 public final class MinecraftBank implements ModInitializer {
     public static final String MOD_ID = "minecraft_bank";
@@ -169,13 +172,32 @@ public final class MinecraftBank implements ModInitializer {
             "Bank loan created: " + amount + " " + itemId + ". Use /bank status to see repayment details."));
     }
 
+    private static final Set<String> SAFE_UTILITY_ITEMS = Set.of(
+        "minecraft:compass", "minecraft:clock", "minecraft:map", "minecraft:filled_map",
+        "minecraft:paper", "minecraft:book", "minecraft:writable_book", "minecraft:written_book",
+        "minecraft:name_tag", "minecraft:lead", "minecraft:bucket", "minecraft:water_bucket",
+        "minecraft:milk_bucket", "minecraft:shears", "minecraft:spyglass", "minecraft:brush",
+        "minecraft:saddle", "minecraft:torch", "minecraft:lantern", "minecraft:boat",
+        "minecraft:chest_minecart", "minecraft:hopper_minecart", "minecraft:minecart",
+        "minecraft:elytra", "minecraft:bundle", "minecraft:painting", "minecraft:item_frame",
+        "minecraft:glow_item_frame", "minecraft:flower_pot"
+    );
+
     private static boolean isEligible(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).toString();
         String path = BuiltInRegistries.ITEM.getKey(item).getPath().toLowerCase();
-        String[] excluded = {"sword", "bow", "crossbow", "trident", "mace", "arrow",
-            "tnt", "end_crystal", "wind_charge", "fire_charge", "firework_rocket",
-            "splash_potion", "lingering_potion", "tipped_arrow"};
-        for (String word : excluded) if (path.contains(word)) return false;
-        return true;
+        if (path.contains("tnt") || path.contains("bomb") || path.contains("explosive")
+                || path.contains("grenade") || path.contains("rocket") || path.contains("crystal")
+                || path.contains("fire_charge") || path.contains("wind_charge")) {
+            return false;
+        }
+        if (item instanceof BlockItem) {
+            return id.startsWith("minecraft:");
+        }
+        if (item.getDefaultInstance().get(DataComponents.FOOD) != null) {
+            return true;
+        }
+        return SAFE_UTILITY_ITEMS.contains(id);
     }
 
     private static void addLoan(ServerPlayer player, String itemId, int amount, boolean daily) {
