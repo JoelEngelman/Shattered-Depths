@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -56,7 +56,7 @@ public final class MinecraftBank implements ModInitializer {
     }
 
     private int borrow(ServerPlayer player, String key, int amount) {
-        ResourceLocation id = ResourceLocation.tryParse(key);
+        Identifier id = Identifier.tryParse(key);
         if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
             player.sendSystemMessage(Component.literal("Unknown item. Use its registry ID, e.g. minecraft:diamond."));
             return 0;
@@ -69,10 +69,13 @@ public final class MinecraftBank implements ModInitializer {
         }
         Item item = BuiltInRegistries.ITEM.getValue(id);
         ItemStack stack = new ItemStack(item, amount);
-        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        if (!player.getInventory().add(stack)) {
+            player.sendSystemMessage(Component.literal("Your inventory is full; make room before borrowing."));
+            return 0;
+        }
         int loanId = NEXT_ID.getAndIncrement();
         LOANS.computeIfAbsent(player.getUUID(), ignored -> new ArrayList<>())
-            .add(new Loan(loanId, item, amount, player.serverLevel().getGameTime() + DUE_TICKS));
+            .add(new Loan(loanId, item, amount, player.level().getGameTime() + DUE_TICKS));
         player.sendSystemMessage(Component.literal("Loan #" + loanId + ": received " + amount + " " + id +
             ". Repay " + (amount + Math.max(1, (amount + 9) / 10)) + " total within 3 Minecraft days."));
         return Command.SINGLE_SUCCESS;
@@ -84,7 +87,7 @@ public final class MinecraftBank implements ModInitializer {
             player.sendSystemMessage(Component.literal("Your bank account has no outstanding loans."));
             return Command.SINGLE_SUCCESS;
         }
-        long now = player.serverLevel().getGameTime();
+        long now = player.level().getGameTime();
         for (Loan loan : loans) {
             String name = BuiltInRegistries.ITEM.getKey(loan.item()).toString();
             player.sendSystemMessage(Component.literal("Loan #" + loan.id() + ": " + loan.principal() + " " + name +
@@ -129,7 +132,7 @@ public final class MinecraftBank implements ModInitializer {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             List<Loan> loans = LOANS.get(player.getUUID());
             if (loans == null) continue;
-            long now = player.serverLevel().getGameTime();
+            long now = player.level().getGameTime();
             for (Loan loan : loans) {
                 if (now >= loan.dueAt()) {
                     player.sendSystemMessage(Component.literal("Bank notice: loan #" + loan.id() +
