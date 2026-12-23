@@ -20,11 +20,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -102,7 +102,7 @@ public final class MinecraftBank implements ModInitializer {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
         ACCOUNTANT_SPAWN_EGG = net.minecraft.core.Registry.register(
             BuiltInRegistries.ITEM, id,
-            new AccountantEgg(new Item.Properties().setId(key).spawnEgg(EntityType.VILLAGER))
+            new AccountantEgg(new Item.Properties().setId(key).spawnEgg(EntityTypes.VILLAGER))
         );
     }
 
@@ -180,7 +180,7 @@ public final class MinecraftBank implements ModInitializer {
 
     private static void addLoan(ServerPlayer player, String itemId, int amount, boolean daily) {
         int id = nextId++;
-        Loan loan = new Loan(id, itemId, amount, player.level().getDayTime() + THREE_DAYS);
+        Loan loan = new Loan(id, itemId, amount, player.level().getGameTime() + THREE_DAYS);
         loan.daily = daily;
         LOANS.computeIfAbsent(player.getUUID(), ignored -> new ArrayList<>()).add(loan);
         saveLedger(player.level().getServer());
@@ -192,7 +192,7 @@ public final class MinecraftBank implements ModInitializer {
             player.sendSystemMessage(Component.literal("Your bank account has no outstanding loans."));
             return Command.SINGLE_SUCCESS;
         }
-        long now = player.level().getDayTime();
+        long now = player.level().getGameTime();
         long day = now / 24000L;
         for (Loan loan : loans) {
             int remaining = loan.total - loan.paid;
@@ -227,7 +227,7 @@ public final class MinecraftBank implements ModInitializer {
             player.sendSystemMessage(Component.literal("Loan #" + id + " was not found."));
             return 0;
         }
-        long today = player.level().getDayTime() / 24000L;
+        long today = player.level().getGameTime() / 24000L;
         if (loan.daily && !full && loan.lastPaidDay == today) {
             player.sendSystemMessage(Component.literal("You have already made today's instalment for loan #" + id + "."));
             return 0;
@@ -313,7 +313,7 @@ public final class MinecraftBank implements ModInitializer {
     }
 
     private static void tick(MinecraftServer server) {
-        long now = server.overworld().getDayTime();
+        long now = server.overworld().getGameTime();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             List<Loan> loans = LOANS.get(player.getUUID());
             if (loans == null) continue;
