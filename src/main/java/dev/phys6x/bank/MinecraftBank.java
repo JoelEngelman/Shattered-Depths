@@ -117,10 +117,10 @@ public final class MinecraftBank implements ModInitializer {
             var level = context.getLevel();
             if (!level.isClientSide()) {
                 BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
-                Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
+                Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
                 if (villager != null) {
-                    villager.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                        context.getPlayer() == null ? 0.0F : context.getPlayer().getYRot(), 0.0F);
+                    villager.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                    villager.setYRot(context.getPlayer() == null ? 0.0F : context.getPlayer().getYRot());
                     villager.setCustomName(Component.literal("Bank Accountant"));
                     villager.setCustomNameVisible(true);
                     villager.setPersistenceRequired();
@@ -280,12 +280,13 @@ public final class MinecraftBank implements ModInitializer {
     }
 
     private static int spawnAccountant(ServerPlayer player) {
-        Villager villager = EntityType.VILLAGER.create(player.level(), EntitySpawnReason.COMMAND);
+        Villager villager = EntityTypes.VILLAGER.create(player.level(), EntitySpawnReason.COMMAND);
         if (villager == null) {
             player.sendSystemMessage(Component.literal("Could not create the Bank Accountant."));
             return 0;
         }
-        villager.moveTo(player.getX() + 1.5, player.getY(), player.getZ(), player.getYRot(), 0.0F);
+        villager.setPos(player.getX() + 1.5, player.getY(), player.getZ());
+        villager.setYRot(player.getYRot());
         villager.setCustomName(Component.literal("Bank Accountant"));
         villager.setCustomNameVisible(true);
         villager.setPersistenceRequired();
