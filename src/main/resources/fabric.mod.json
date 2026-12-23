@@ -4,14 +4,23 @@
   "version": "${version}",
   "name": "Minecraft Bank",
   "description": "A server-side loan and repayment system for Minecraft.",
-  "authors": ["Phys6x"],
+  "authors": [
+    "Phys6x"
+  ],
   "license": "MIT",
   "environment": "*",
-  "entrypoints": { "main": ["dev.phys6x.bank.MinecraftBank"] },
+  "entrypoints": {
+    "main": [
+      "dev.phys6x.bank.MinecraftBank"
+    ]
+  },
   "depends": {
     "fabricloader": ">=0.19.5",
     "minecraft": "26.3",
     "java": ">=25",
     "fabric-api": "*"
-  }
+  },
+  "mixins": [
+    "minecraft_bank.mixins.json"
+  ]
 }
